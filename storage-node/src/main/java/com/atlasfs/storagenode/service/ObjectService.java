@@ -62,4 +62,33 @@ public class ObjectService {
         return objectMetadata;
     }
 
+    public byte[] getObject(ObjectMetadata metadata) throws IOException {
+        byte[] data = new byte[(int) metadata.getSize()];
+        for (int i = 0; i < metadata.getTotalChunks(); i++) {
+
+            String chunkId = metadata.getObjectId() + "_chunk_" + i;
+            byte[] chunkData = chunkStorage.getChunk(chunkId);
+            int destinationPosition = i * CHUNK_SIZE;
+            System.arraycopy(chunkData, 0, data, destinationPosition, chunkData.length);
+        }
+        try {
+            String checksum = calculateChecksum(data);
+            if (!checksum.equals(metadata.getChecksum())) {
+                throw new IOException("Object checksum verification failed");
+            }
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("Failed to calculate checksum", e);
+        }
+
+        return data;
+    }
+
+    public void deleteObject(ObjectMetadata metadata) throws IOException{
+        for(int i=0; i<metadata.getTotalChunks(); i++){
+            chunkStorage.deleteChunk(metadata.getObjectId()+"_chunk_"+i);
+        }
+    }
+
 }

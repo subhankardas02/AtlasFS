@@ -70,4 +70,50 @@ class ObjectServiceTest {
         assertArrayEquals(data, combined);
     }
 
+    @Test
+    void shouldRetrieveOriginalObject() throws Exception {
+
+        ChunkStorage chunkStorage = new ChunkStorage(tempDir);
+        ObjectService objectService = new ObjectService(chunkStorage);
+
+        byte[] originalData = new byte[10 * 1024 * 1024];
+
+        new java.util.Random(42).nextBytes(originalData);
+
+        ObjectMetadata metadata = objectService.createObject(
+                originalData, "test.bin", "application/octet-stream");
+
+        byte[] retrievedData = objectService.getObject(metadata);
+
+        assertArrayEquals(originalData, retrievedData);
+    }
+
+    @Test
+    void shouldDeleteAllObjectChunks() throws Exception {
+
+        ChunkStorage chunkStorage = new ChunkStorage(tempDir);
+        ObjectService objectService = new ObjectService(chunkStorage);
+
+        byte[] data = new byte[10 * 1024 * 1024];
+
+        ObjectMetadata metadata = objectService.createObject(
+                data, "large-file.bin", "application/octet-stream");
+
+        String objectId = metadata.getObjectId();
+
+        // Verify all three chunks exist
+        for (int i = 0; i < 3; i++) {
+            String chunkId = objectId + "_chunk_" + i;
+            assertTrue(chunkStorage.exists(chunkId));
+        }
+
+        // Delete the object
+        objectService.deleteObject(metadata);
+
+        // Verify all three chunks are deleted
+        for (int i = 0; i < 3; i++) {
+            String chunkId = objectId + "_chunk_" + i;
+            assertFalse(chunkStorage.exists(chunkId));
+        }
+    }
 }
