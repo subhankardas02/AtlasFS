@@ -1,0 +1,73 @@
+package com.atlasfs.storagenode.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import com.atlasfs.storagenode.model.ObjectMetadata;
+import com.atlasfs.storagenode.service.ObjectService;
+import com.atlasfs.storagenode.storage.ChunkStorage;
+
+class ObjectServiceTest {
+
+    @TempDir
+    Path tempDir;
+
+    @Test
+    void shouldUploadSmallFile() throws Exception {
+
+        ChunkStorage chunkStorage = new ChunkStorage(tempDir);
+        ObjectService objectService = new ObjectService(chunkStorage);
+
+        byte[] data = "Hello AtlasFS!".getBytes();
+
+        ObjectMetadata metadata = objectService.createObject(
+                data, "hello.txt", "text/plain");
+
+        assertNotNull(metadata.getObjectId());
+        assertEquals("hello.txt", metadata.getFileName());
+        assertEquals(data.length, metadata.getSize());
+        assertEquals(1, metadata.getTotalChunks());
+
+        String chunkId = metadata.getObjectId() + "_chunk_0";
+
+        assertTrue(chunkStorage.exists(chunkId));
+        assertArrayEquals(data, chunkStorage.getChunk(chunkId));
+    }
+
+    @Test
+    void shouldSplitLargeFileIntoMultipleChunks() throws Exception {
+
+        ChunkStorage chunkStorage = new ChunkStorage(tempDir);
+        ObjectService objectService = new ObjectService(chunkStorage);
+
+        byte[] data = new byte[10 * 1024 * 1024];
+
+        ObjectMetadata metadata = objectService.createObject(
+                data, "large-file.bin", "application/octet-stream");
+
+        assertEquals(3, metadata.getTotalChunks());
+
+        String objectId = metadata.getObjectId();
+
+        byte[] chunk1 = chunkStorage.getChunk(objectId + "_chunk_0");
+        byte[] chunk2 = chunkStorage.getChunk(objectId + "_chunk_1");
+        byte[] chunk3 = chunkStorage.getChunk(objectId + "_chunk_2");
+
+        assertEquals(4 * 1024 * 1024, chunk1.length);
+        assertEquals(4 * 1024 * 1024, chunk2.length);
+        assertEquals(2 * 1024 * 1024, chunk3.length);
+
+        byte[] combined = new byte[data.length];
+
+        System.arraycopy(chunk1, 0, combined, 0, chunk1.length);
+        System.arraycopy(chunk2, 0, combined, chunk1.length, chunk2.length);
+        System.arraycopy(chunk3, 0, combined, chunk1.length + chunk2.length, chunk3.length);
+
+        assertArrayEquals(data, combined);
+    }
+
+}
