@@ -1,13 +1,16 @@
 package com.atlasfs.storagenode.service;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.verify;
 
 import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mockito;
 
 import com.atlasfs.storagenode.model.ObjectMetadata;
+import com.atlasfs.storagenode.repository.ObjectMetadataRepository;
 import com.atlasfs.storagenode.service.ObjectService;
 import com.atlasfs.storagenode.storage.ChunkStorage;
 
@@ -20,13 +23,15 @@ class ObjectServiceTest {
     void shouldUploadSmallFile() throws Exception {
 
         ChunkStorage chunkStorage = new ChunkStorage(tempDir);
-        ObjectService objectService = new ObjectService(chunkStorage);
+        ObjectMetadataRepository repository = Mockito.mock(ObjectMetadataRepository.class);
+
+        ObjectService objectService = new ObjectService(chunkStorage, repository);
 
         byte[] data = "Hello AtlasFS!".getBytes();
 
         ObjectMetadata metadata = objectService.createObject(
                 data, "hello.txt", "text/plain");
-
+        verify(repository).save(metadata);
         assertNotNull(metadata.getObjectId());
         assertEquals("hello.txt", metadata.getFileName());
         assertEquals(data.length, metadata.getSize());
@@ -42,7 +47,9 @@ class ObjectServiceTest {
     void shouldSplitLargeFileIntoMultipleChunks() throws Exception {
 
         ChunkStorage chunkStorage = new ChunkStorage(tempDir);
-        ObjectService objectService = new ObjectService(chunkStorage);
+        ObjectMetadataRepository repository = Mockito.mock(ObjectMetadataRepository.class);
+
+        ObjectService objectService = new ObjectService(chunkStorage, repository);
 
         byte[] data = new byte[10 * 1024 * 1024];
 
@@ -74,7 +81,9 @@ class ObjectServiceTest {
     void shouldRetrieveOriginalObject() throws Exception {
 
         ChunkStorage chunkStorage = new ChunkStorage(tempDir);
-        ObjectService objectService = new ObjectService(chunkStorage);
+        ObjectMetadataRepository repository = Mockito.mock(ObjectMetadataRepository.class);
+
+        ObjectService objectService = new ObjectService(chunkStorage, repository);
 
         byte[] originalData = new byte[10 * 1024 * 1024];
 
@@ -92,7 +101,9 @@ class ObjectServiceTest {
     void shouldDeleteAllObjectChunks() throws Exception {
 
         ChunkStorage chunkStorage = new ChunkStorage(tempDir);
-        ObjectService objectService = new ObjectService(chunkStorage);
+        ObjectMetadataRepository repository = Mockito.mock(ObjectMetadataRepository.class);
+
+        ObjectService objectService = new ObjectService(chunkStorage, repository);
 
         byte[] data = new byte[10 * 1024 * 1024];
 

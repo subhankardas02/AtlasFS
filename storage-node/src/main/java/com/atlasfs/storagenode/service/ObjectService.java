@@ -2,6 +2,7 @@ package com.atlasfs.storagenode.service;
 
 import java.io.IOException;
 import java.security.MessageDigest;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.UUID;
@@ -9,15 +10,18 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import com.atlasfs.storagenode.model.ObjectMetadata;
+import com.atlasfs.storagenode.repository.ObjectMetadataRepository;
 import com.atlasfs.storagenode.storage.ChunkStorage;
 
 @Service
 public class ObjectService {
     private static final int CHUNK_SIZE = 4 * 1024 * 1024;
     private final ChunkStorage chunkStorage;
+    private final ObjectMetadataRepository objectMetadataRepository;
 
-    public ObjectService(ChunkStorage chunkStorage) {
+    public ObjectService(ChunkStorage chunkStorage, ObjectMetadataRepository objectMetadataRepository) {
         this.chunkStorage = chunkStorage;
+        this.objectMetadataRepository=objectMetadataRepository;
     }
 
     private String generateObjectId() {
@@ -42,6 +46,7 @@ public class ObjectService {
         objectMetadata.setSize(data.length);
         objectMetadata.setContentType(contentType);
         objectMetadata.setTotalChunks(calculateTotalChunks(data));
+        objectMetadata.setCreatedAt(Instant.now());
         try {
             objectMetadata.setChecksum(calculateChecksum(data));
         } catch (Exception e) {
@@ -58,6 +63,7 @@ public class ObjectService {
 
             chunkStorage.putChunk(chunkId, chunkData);
         }
+        objectMetadataRepository.save(objectMetadata);
 
         return objectMetadata;
     }

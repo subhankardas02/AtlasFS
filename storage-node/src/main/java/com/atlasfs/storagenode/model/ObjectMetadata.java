@@ -2,15 +2,26 @@ package com.atlasfs.storagenode.model;
 
 import java.time.Instant;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "objects")
 public class ObjectMetadata {
-    // @Id
-    // @GeneratedValue
+    @Id 
+    @Column(name = "object_id")
     private String objectId;
+    @Column(name = "file_name")
     private String fileName;
+    @Column(name = "content_type")
     private String contentType;
     private long size;
     private String checksum;
+    @Column(name = "total_chunks")
     private int totalChunks;
+    @Column(name = "created_at")
     private Instant createdAt;
 
     public ObjectMetadata() {
