@@ -3,16 +3,20 @@ package com.atlasfs.storagenode.controller;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.atlasfs.storagenode.config.NodeConfig;
 import com.atlasfs.storagenode.model.ObjectMetadata;
 import com.atlasfs.storagenode.service.ObjectService;
 
 import java.io.IOException;
 import org.springframework.http.HttpHeaders;
+
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.http.MediaType;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,21 +31,28 @@ import java.util.Optional;
 public class ObjectController {
 
     private final ObjectService objectService;
+    private final NodeConfig nodeConfig;
 
-    public ObjectController(ObjectService objectService) {
+    public ObjectController(ObjectService objectService, NodeConfig nodeConfig) {
         this.objectService = objectService;
+        this.nodeConfig = nodeConfig;
     }
 
     @PostMapping
     public ResponseEntity<ObjectMetadata> uploadObject(
             @RequestParam("file") MultipartFile file) throws IOException {
 
-        ObjectMetadata metadata = objectService.createObject(
-                file.getBytes(),
-                file.getOriginalFilename(),
-                file.getContentType());
+        try {
+            ObjectMetadata metadata = objectService.createObject(
+                    file.getBytes(),
+                    file.getOriginalFilename(),
+                    file.getContentType());
 
-        return ResponseEntity.ok(metadata);
+            return ResponseEntity.ok(metadata);
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     @GetMapping("/{objectId}")
@@ -68,6 +79,43 @@ public class ObjectController {
         return ResponseEntity.ok()
                 .headers(headers)
                 .body(data);
+    }
+
+    @DeleteMapping("/{objectId}")
+    public ResponseEntity<Void> deleteObject(
+            @PathVariable String objectId) throws IOException {
+
+        Optional<ObjectMetadata> result = objectService.findObjectMetadata(objectId);
+
+        if (result.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        objectService.deleteObject(result.get());
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping
+    public ResponseEntity<List<ObjectMetadata>> getAllObjects() {
+        List<ObjectMetadata> objects = objectService.getAllObjects();
+        return ResponseEntity.ok(objects);
+    }
+
+    @GetMapping("/{objectId}/metadata")
+    public ResponseEntity<ObjectMetadata> getObjectMetadata(
+            @PathVariable String objectId) {
+
+        Optional<ObjectMetadata> metadata = objectService.findObjectMetadata(objectId);
+
+        return metadata
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/node-id")
+    public ResponseEntity<String> getNodeId() {
+        return ResponseEntity.ok(nodeConfig.getNodeId());
     }
 
 }

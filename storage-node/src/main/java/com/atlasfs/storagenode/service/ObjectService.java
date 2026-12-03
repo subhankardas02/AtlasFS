@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,6 +20,7 @@ public class ObjectService {
     private static final int CHUNK_SIZE = 4 * 1024 * 1024;
     private final ChunkStorage chunkStorage;
     private final ObjectMetadataRepository objectMetadataRepository;
+    private static final long MAX_OBJECT_SIZE = 1024L * 1024 * 1024;
 
     public ObjectService(ChunkStorage chunkStorage, ObjectMetadataRepository objectMetadataRepository) {
         this.chunkStorage = chunkStorage;
@@ -41,6 +43,18 @@ public class ObjectService {
     }
 
     public ObjectMetadata createObject(byte[] data, String fileName, String contentType) throws IOException {
+        if (data == null || data.length == 0) {
+            throw new IllegalArgumentException("File cannot be empty");
+        }
+        if (fileName == null || fileName.isBlank()) {
+            throw new IllegalArgumentException("Filename cannot be empty");
+        }
+        if (data.length > MAX_OBJECT_SIZE) {
+            throw new IllegalArgumentException("File size exceeds 1 GB");
+        }
+        if (contentType == null || contentType.isBlank()) {
+            contentType = "application/octet-stream";
+        }
         ObjectMetadata objectMetadata = new ObjectMetadata();
         objectMetadata.setObjectId(generateObjectId());
         objectMetadata.setFileName(fileName);
@@ -92,14 +106,19 @@ public class ObjectService {
         return data;
     }
 
-    public void deleteObject(ObjectMetadata metadata) throws IOException {
-        for (int i = 0; i < metadata.getTotalChunks(); i++) {
-            chunkStorage.deleteChunk(metadata.getObjectId() + "_chunk_" + i);
-        }
-    }
-
     public Optional<ObjectMetadata> findObjectMetadata(String objectId) {
         return objectMetadataRepository.findById(objectId);
     }
 
+    public void deleteObject(ObjectMetadata metadata) throws IOException {
+        for (int i = 0; i < metadata.getTotalChunks(); i++) {
+            chunkStorage.deleteChunk(metadata.getObjectId() + "_chunk_" + i);
+        }
+
+        objectMetadataRepository.deleteById(metadata.getObjectId());
+    }
+
+    public List<ObjectMetadata> getAllObjects() {
+        return objectMetadataRepository.findAll();
+    }
 }

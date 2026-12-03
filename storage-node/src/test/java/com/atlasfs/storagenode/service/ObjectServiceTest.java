@@ -3,8 +3,10 @@ package com.atlasfs.storagenode.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.verify;
 
+import java.io.IOException;
 import java.nio.file.Path;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
@@ -18,6 +20,18 @@ class ObjectServiceTest {
 
     @TempDir
     Path tempDir;
+
+    private ObjectService objectService;
+    private ObjectMetadataRepository repository;
+
+    @BeforeEach
+    void setUp() throws IOException {
+        ChunkStorage chunkStorage = new ChunkStorage(tempDir);
+
+        repository = Mockito.mock(ObjectMetadataRepository.class);
+
+        objectService = new ObjectService(chunkStorage, repository);
+    }
 
     @Test
     void shouldUploadSmallFile() throws Exception {
@@ -126,5 +140,29 @@ class ObjectServiceTest {
             String chunkId = objectId + "_chunk_" + i;
             assertFalse(chunkStorage.exists(chunkId));
         }
+    }
+
+    @Test
+    void shouldRejectEmptyFile() {
+        assertThrows(IllegalArgumentException.class,
+                () -> objectService.createObject(new byte[0], "test.txt", "text/plain"));
+    }
+
+    @Test
+    void shouldRejectMissingFilename() {
+        assertThrows(IllegalArgumentException.class, () -> objectService.createObject(
+                "Hello AtlasFS".getBytes(),
+                " ",
+                "text/plain"));
+    }
+
+    @Test
+    void shouldUseDefaultContentTypeWhenMissing() throws IOException {
+        ObjectMetadata metadata = objectService.createObject(
+                "Hello AtlasFS".getBytes(),
+                "test.bin",
+                null);
+
+        assertEquals("application/octet-stream", metadata.getContentType());
     }
 }
