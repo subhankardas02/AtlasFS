@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -21,7 +22,7 @@ public class ObjectService {
 
     public ObjectService(ChunkStorage chunkStorage, ObjectMetadataRepository objectMetadataRepository) {
         this.chunkStorage = chunkStorage;
-        this.objectMetadataRepository=objectMetadataRepository;
+        this.objectMetadataRepository = objectMetadataRepository;
     }
 
     private String generateObjectId() {
@@ -91,10 +92,14 @@ public class ObjectService {
         return data;
     }
 
-    public void deleteObject(ObjectMetadata metadata) throws IOException{
-        for(int i=0; i<metadata.getTotalChunks(); i++){
-            chunkStorage.deleteChunk(metadata.getObjectId()+"_chunk_"+i);
+    public void deleteObject(ObjectMetadata metadata) throws IOException {
+        for (int i = 0; i < metadata.getTotalChunks(); i++) {
+            chunkStorage.deleteChunk(metadata.getObjectId() + "_chunk_" + i);
         }
+    }
+
+    public Optional<ObjectMetadata> findObjectMetadata(String objectId) {
+        return objectMetadataRepository.findById(objectId);
     }
 
 }
