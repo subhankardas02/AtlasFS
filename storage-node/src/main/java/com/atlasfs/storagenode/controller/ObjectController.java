@@ -4,6 +4,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.atlasfs.storagenode.config.NodeConfig;
+import com.atlasfs.storagenode.model.NodeInfo;
 import com.atlasfs.storagenode.model.ObjectMetadata;
 import com.atlasfs.storagenode.service.ObjectService;
 
@@ -116,6 +117,11 @@ public class ObjectController {
     @GetMapping("/node-id")
     public ResponseEntity<String> getNodeId() {
         return ResponseEntity.ok(nodeConfig.getNodeId());
+    }
+
+    @GetMapping("/node/info")
+    public ResponseEntity<NodeInfo> getNodeInfo() {
+        return ResponseEntity.ok(nodeConfig.getNodeInfo());
     }
 
 }
