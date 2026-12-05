@@ -9,7 +9,9 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
-@Component 
+import com.atlasfs.storagenode.model.StorageMetrics;
+
+@Component
 public class ChunkStorage {
     private static final int MAX_LOCK_COUNT = 1000;
     private final Object[] locks;
@@ -91,16 +93,16 @@ public class ChunkStorage {
             if (Files.exists(chunkPath)) {
                 byte[] existingData = Files.readAllBytes(chunkPath);
                 String existingChecksum = calculateChecksum(existingData);
-                Path checksumPath=storageDirectory.resolve(chunkId+".checksum");
+                Path checksumPath = storageDirectory.resolve(chunkId + ".checksum");
 
-                if(!Files.exists(checksumPath)){
-                    throw new IOException("Checksum file missing: "+chunkId);
+                if (!Files.exists(checksumPath)) {
+                    throw new IOException("Checksum file missing: " + chunkId);
                 }
-                String storedChecksum=Files.readString(checksumPath);
-                if(!existingChecksum.equals(storedChecksum)){
+                String storedChecksum = Files.readString(checksumPath);
+                if (!existingChecksum.equals(storedChecksum)) {
                     throw new IOException("Existing chunk is corrupted");
                 }
-                if(checkSum.equals(existingChecksum)){
+                if (checkSum.equals(existingChecksum)) {
                     return checkSum;
                 }
 
@@ -145,6 +147,45 @@ public class ChunkStorage {
             return Files.exists(chunkPath);
         }
 
+    }
+
+    public long getTotalStorageUsed() throws IOException {
+        try (var files = Files.list(storageDirectory)) {
+            return files
+                    .filter(path -> path.toString().endsWith(".chunk"))
+                    .mapToLong(path -> {
+                        try {
+                            return Files.size(path);
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        }
+                    })
+                    .sum();
+        }
+    }
+
+    public long getTotalChunkCount() throws IOException {
+        try (var files = Files.list(storageDirectory)) {
+            return files
+                    .filter(path -> path.toString().endsWith(".chunk"))
+                    .count();
+        }
+    }
+
+    public long getAvailableSpace() throws IOException {
+        return Files.getFileStore(storageDirectory).getUsableSpace();
+    }
+
+    public long getTotalDiskSpace() throws IOException {
+        return Files.getFileStore(storageDirectory).getTotalSpace();
+    }
+
+    public StorageMetrics getStorageMetrics() throws IOException {
+        return new StorageMetrics(
+                getTotalStorageUsed(),
+                getTotalChunkCount(),
+                getAvailableSpace(),
+                getTotalDiskSpace());
     }
 
 }

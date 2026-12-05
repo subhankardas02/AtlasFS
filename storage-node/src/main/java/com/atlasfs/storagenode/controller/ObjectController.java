@@ -1,11 +1,14 @@
 package com.atlasfs.storagenode.controller;
 
+import com.atlasfs.storagenode.storage.ChunkStorage;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.atlasfs.storagenode.config.NodeConfig;
+import com.atlasfs.storagenode.model.NodeHealth;
 import com.atlasfs.storagenode.model.NodeInfo;
 import com.atlasfs.storagenode.model.ObjectMetadata;
+import com.atlasfs.storagenode.model.StorageMetrics;
 import com.atlasfs.storagenode.service.ObjectService;
 
 import java.io.IOException;
@@ -31,12 +34,14 @@ import java.util.Optional;
 @RequestMapping("/api/objects")
 public class ObjectController {
 
+    private final ChunkStorage chunkStorage;
     private final ObjectService objectService;
     private final NodeConfig nodeConfig;
 
-    public ObjectController(ObjectService objectService, NodeConfig nodeConfig) {
+    public ObjectController(ObjectService objectService, NodeConfig nodeConfig, ChunkStorage chunkStorage) {
         this.objectService = objectService;
         this.nodeConfig = nodeConfig;
+        this.chunkStorage = chunkStorage;
     }
 
     @PostMapping
@@ -122,6 +127,16 @@ public class ObjectController {
     @GetMapping("/node/info")
     public ResponseEntity<NodeInfo> getNodeInfo() {
         return ResponseEntity.ok(nodeConfig.getNodeInfo());
+    }
+
+    @GetMapping("/node/health")
+    public ResponseEntity<NodeHealth> getNodeHealth() {
+        return ResponseEntity.ok(nodeConfig.getNodeHealth());
+    }
+
+    @GetMapping("/node/metrics")
+    public ResponseEntity<StorageMetrics> getStorageMetrics() throws IOException {
+        return ResponseEntity.ok(chunkStorage.getStorageMetrics());
     }
 
 }
