@@ -1,6 +1,9 @@
 package com.atlasfs.metadataservice.service;
 
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -68,5 +71,19 @@ public class ObjectMetadataService {
 
     public List<ObjectMetadata> getAllObjects() {
         return objectMetadataRepository.findAll();
+    }
+
+    public String calculateChecksum(byte[] data) {
+
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+
+            byte[] hash = digest.digest(data);
+
+            return HexFormat.of().formatHex(hash);
+
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 algorithm unavailable", e);
+        }
     }
 }
