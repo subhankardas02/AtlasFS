@@ -43,7 +43,13 @@ public class StorageNodeClient {
     public void deleteChunk(String chunkId) {
         restClient.delete()
                 .uri("/api/chunks/{chunkId}", chunkId)
-                .retrieve()
-                .toBodilessEntity();
+                .exchange((request, response) -> {
+                    if (response.getStatusCode().isError()
+                            && response.getStatusCode().value() != 404) {
+                        throw new IllegalStateException(
+                                "Failed to delete chunk: " + response.getStatusCode());
+                    }
+                    return null;
+                });
     }
 }

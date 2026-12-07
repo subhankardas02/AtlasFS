@@ -8,6 +8,8 @@ import com.atlasfs.metadataservice.model.ObjectChunk;
 import com.atlasfs.metadataservice.model.ObjectMetadata;
 import com.atlasfs.metadataservice.repository.ObjectChunkRepository;
 
+import jakarta.transaction.Transactional;
+
 @Service
 public class ObjectChunkService {
 
@@ -38,6 +40,7 @@ public class ObjectChunkService {
                 .findByObjectMetadata_ObjectIdOrderByChunkIndexAsc(objectId);
     }
 
+    @Transactional 
     public void deleteChunksByObjectId(String objectId) {
         objectChunkRepository.deleteByObjectMetadata_ObjectId(objectId);
     }
